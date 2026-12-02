@@ -1,0 +1,6 @@
+# This project uses MIT License. See LICENSE after repository creation.
+__pycache__/
+*.py[cod]
+*.log
+.venv/
+.venv-linux/
