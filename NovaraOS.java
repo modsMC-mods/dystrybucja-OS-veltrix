@@ -7,6 +7,7 @@ import java.io.File;
 import java.net.InetAddress;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -16,9 +17,11 @@ import java.util.Map;
  * NovaraOS — standalone Java Swing desktop demo.
  * Compile: javac NovaraOS.java
  * Run:     java NovaraOS
- * Login is a local demo session, not operating-system authentication.
+ * Demo password: maslo123
+ * This demo login is not host operating-system authentication.
  */
 public class NovaraOS extends JFrame {
+    private static final String DEMO_PASSWORD = "maslo123";
     private static final Color BG = new Color(9, 12, 18);
     private static final Color PANEL = new Color(17, 23, 32);
     private static final Color PANEL_ALT = new Color(21, 30, 41);
@@ -31,7 +34,6 @@ public class NovaraOS extends JFrame {
     private JPanel startMenu;
     private JPanel taskbarApps;
     private JLabel clockLabel;
-    private JLabel statusLabel;
     private String username;
     private boolean locked;
     private final List<String> clipboardHistory = new ArrayList<>();
@@ -44,7 +46,7 @@ public class NovaraOS extends JFrame {
         setSize(1280, 800);
         setMinimumSize(new Dimension(980, 650));
         setLocationRelativeTo(null);
-        showLogin();
+        showLogin(); // System zawsze zaczyna na ekranie logowania.
     }
 
     private void showLogin() {
@@ -55,28 +57,34 @@ public class NovaraOS extends JFrame {
         card.setBackground(new Color(13, 19, 29, 238));
         card.setBorder(new CompoundBorder(new LineBorder(new Color(166, 255, 0, 150), 1, true), new EmptyBorder(30, 34, 28, 34)));
         card.setLayout(new BoxLayout(card, BoxLayout.Y_AXIS));
-        card.setPreferredSize(new Dimension(430, 350));
+        card.setPreferredSize(new Dimension(440, 390));
 
         JLabel brand = new JLabel("V/ELTRIX  •  NOVARA OS");
         brand.setForeground(accent);
         brand.setFont(new Font("Segoe UI", Font.BOLD, 13));
         brand.setAlignmentX(Component.CENTER_ALIGNMENT);
-        JLabel title = new JLabel("Witaj na swoim pulpicie");
+        JLabel title = new JLabel("Ekran blokady");
         title.setForeground(TEXT);
-        title.setFont(new Font("Segoe UI", Font.BOLD, 25));
+        title.setFont(new Font("Segoe UI", Font.BOLD, 27));
         title.setAlignmentX(Component.CENTER_ALIGNMENT);
-        JLabel subtitle = new JLabel("Wpisz nazwę, której użyjemy w tej sesji demo.");
+        JLabel subtitle = new JLabel("Zaloguj się, aby otworzyć swój pulpit.");
         subtitle.setForeground(MUTED);
         subtitle.setFont(new Font("Segoe UI", Font.PLAIN, 12));
         subtitle.setAlignmentX(Component.CENTER_ALIGNMENT);
 
         JTextField nameField = new JTextField(System.getProperty("user.name", "Użytkownik"));
-        nameField.setMaximumSize(new Dimension(330, 42));
-        nameField.setBackground(PANEL_ALT);
-        nameField.setForeground(TEXT);
-        nameField.setCaretColor(accent);
-        nameField.setBorder(new CompoundBorder(new LineBorder(BORDER, 1, true), new EmptyBorder(9, 12, 9, 12)));
-        JLabel hint = new JLabel("Logowanie demonstracyjne — nie weryfikuje hasła systemowego.");
+        styleInput(nameField);
+        nameField.setToolTipText("Nazwa wyświetlana po zalogowaniu");
+        JPasswordField passwordField = new JPasswordField();
+        styleInput(passwordField);
+        passwordField.setEchoChar('•');
+        passwordField.setToolTipText("Hasło do sesji demonstracyjnej");
+
+        JLabel status = new JLabel("Wpisz nazwę użytkownika i hasło.");
+        status.setForeground(MUTED);
+        status.setFont(new Font("Segoe UI", Font.PLAIN, 11));
+        status.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JLabel hint = new JLabel("Hasło demonstracyjne: maslo123");
         hint.setForeground(MUTED);
         hint.setFont(new Font("Segoe UI", Font.PLAIN, 10));
         hint.setAlignmentX(Component.CENTER_ALIGNMENT);
@@ -85,30 +93,64 @@ public class NovaraOS extends JFrame {
         login.setAlignmentX(Component.CENTER_ALIGNMENT);
         Runnable enter = () -> {
             String value = nameField.getText().trim();
+            char[] entered = passwordField.getPassword();
+            boolean valid = Arrays.equals(entered, DEMO_PASSWORD.toCharArray());
+            Arrays.fill(entered, '\0');
+            passwordField.setText("");
             if (value.isEmpty()) {
+                status.setText("Wpisz nazwę użytkownika.");
                 nameField.requestFocusInWindow();
-                return;
+            } else if (!valid) {
+                status.setText("Nieprawidłowe hasło. Spróbuj ponownie.");
+                passwordField.requestFocusInWindow();
+            } else {
+                username = value;
+                showDesktop();
             }
-            username = value;
-            showDesktop();
         };
         login.addActionListener(e -> enter.run());
-        nameField.addActionListener(e -> enter.run());
+        passwordField.addActionListener(e -> enter.run());
+        nameField.addActionListener(e -> passwordField.requestFocusInWindow());
 
         card.add(brand);
         card.add(Box.createVerticalStrut(18));
         card.add(title);
-        card.add(Box.createVerticalStrut(10));
+        card.add(Box.createVerticalStrut(8));
         card.add(subtitle);
-        card.add(Box.createVerticalStrut(24));
+        card.add(Box.createVerticalStrut(22));
+        card.add(leftLabel("UŻYTKOWNIK"));
+        card.add(Box.createVerticalStrut(5));
         card.add(nameField);
-        card.add(Box.createVerticalStrut(14));
-        card.add(login);
         card.add(Box.createVerticalStrut(12));
+        card.add(leftLabel("HASŁO"));
+        card.add(Box.createVerticalStrut(5));
+        card.add(passwordField);
+        card.add(Box.createVerticalStrut(13));
+        card.add(login);
+        card.add(Box.createVerticalStrut(10));
+        card.add(status);
+        card.add(Box.createVerticalStrut(5));
         card.add(hint);
         background.add(card);
         setContentPane(background);
         background.animateCard(card);
+    }
+
+    private JLabel leftLabel(String text) {
+        JLabel label = new JLabel(text);
+        label.setForeground(MUTED);
+        label.setFont(new Font("Segoe UI", Font.BOLD, 10));
+        label.setAlignmentX(Component.LEFT_ALIGNMENT);
+        return label;
+    }
+
+    private void styleInput(JTextField field) {
+        field.setMaximumSize(new Dimension(340, 40));
+        field.setBackground(PANEL_ALT);
+        field.setForeground(TEXT);
+        field.setCaretColor(accent);
+        field.setFont(new Font("Segoe UI", Font.PLAIN, 14));
+        field.setBorder(new CompoundBorder(new LineBorder(BORDER, 1, true), new EmptyBorder(8, 11, 8, 11)));
     }
 
     private void showDesktop() {
@@ -127,11 +169,11 @@ public class NovaraOS extends JFrame {
         });
         revalidate();
         repaint();
-        SwingUtilities.invokeLater(() -> showWelcome());
+        SwingUtilities.invokeLater(this::showWelcome);
     }
 
     private void showWelcome() {
-        JPanel toast = new JPanel(new BorderLayout(10, 0));
+        JPanel toast = new JPanel(new BorderLayout());
         toast.setBackground(new Color(16, 24, 32, 235));
         toast.setBorder(new CompoundBorder(new LineBorder(accent, 1, true), new EmptyBorder(12, 16, 12, 16)));
         JLabel message = new JLabel("✦  Witaj, " + username + "! Miło Cię widzieć.");
@@ -148,14 +190,10 @@ public class NovaraOS extends JFrame {
         slide.addActionListener(e -> {
             step[0]++;
             toast.setLocation(x + Math.max(0, 24 - step[0] * 2), 24);
-            toast.repaint();
             if (step[0] >= 12) slide.stop();
         });
         slide.start();
-        Timer dismiss = new Timer(4200, e -> {
-            desktop.remove(toast);
-            desktop.repaint();
-        });
+        Timer dismiss = new Timer(4200, e -> { desktop.remove(toast); desktop.repaint(); });
         dismiss.setRepeats(false);
         dismiss.start();
     }
@@ -177,22 +215,18 @@ public class NovaraOS extends JFrame {
         taskbarApps.setOpaque(false);
         JPanel right = new JPanel(new FlowLayout(FlowLayout.RIGHT, 9, 7));
         right.setOpaque(false);
-        statusLabel = new JLabel("GOTOWY");
-        statusLabel.setForeground(MUTED);
-        statusLabel.setFont(new Font("Consolas", Font.PLAIN, 11));
-        right.add(statusLabel);
-        JButton clip = styledButton("▤ Schowek", PANEL_ALT, TEXT);
-        clip.addActionListener(e -> launchApp("clipboard"));
-        right.add(clip);
-        JButton lock = styledButton("◉ Zablokuj", PANEL_ALT, TEXT);
-        lock.addActionListener(e -> toggleLock());
-        right.add(lock);
         clockLabel = new JLabel();
         clockLabel.setForeground(TEXT);
         clockLabel.setFont(new Font("Segoe UI", Font.BOLD, 12));
         right.add(clockLabel);
         Timer timer = new Timer(1000, e -> clockLabel.setText(new SimpleDateFormat("HH:mm  •  dd.MM.yyyy").format(new Date())));
         timer.start();
+        JButton clip = styledButton("▤ Schowek", PANEL_ALT, TEXT);
+        clip.addActionListener(e -> launchApp("clipboard"));
+        right.add(clip);
+        JButton lock = styledButton("◉ Zablokuj", PANEL_ALT, TEXT);
+        lock.addActionListener(e -> toggleLock());
+        right.add(lock);
         bar.add(left, BorderLayout.WEST);
         bar.add(taskbarApps, BorderLayout.CENTER);
         bar.add(right, BorderLayout.EAST);
@@ -207,7 +241,8 @@ public class NovaraOS extends JFrame {
         };
         int y = 22;
         for (String[] item : icons) {
-            JButton button = new JButton("<html><center><font color='#a6ff00' size='5'>" + item[0].split("\\n")[0] + "</font><br>" + item[0].split("\\n")[1] + "</center></html>");
+            String[] lines = item[0].split("\\n");
+            JButton button = new JButton("<html><center><font color='#a6ff00' size='5'>" + lines[0] + "</font><br>" + lines[1] + "</center></html>");
             button.setBounds(22, y, 116, 72);
             button.setForeground(TEXT);
             button.setBackground(new Color(17, 23, 32, 190));
@@ -264,19 +299,46 @@ public class NovaraOS extends JFrame {
         if (show) startMenu.moveToFront();
     }
 
+    /** Locks the session and requires the same demo password again to unlock. */
     private void toggleLock() {
         if (locked) return;
         locked = true;
         JPanel overlay = new JPanel(new GridBagLayout());
         overlay.setBackground(new Color(7, 10, 15, 242));
-        JPanel box = new JPanel(); box.setBackground(PANEL); box.setBorder(new CompoundBorder(new LineBorder(accent,1), new EmptyBorder(28,36,28,36)));
+        JPanel box = new JPanel();
+        box.setBackground(PANEL);
+        box.setBorder(new CompoundBorder(new LineBorder(accent, 1), new EmptyBorder(28, 36, 28, 36)));
         box.setLayout(new BoxLayout(box, BoxLayout.Y_AXIS));
-        JLabel label = new JLabel("PULPIT ZABLOKOWANY"); label.setForeground(accent); label.setFont(new Font("Segoe UI",Font.BOLD,19)); label.setAlignmentX(Component.CENTER_ALIGNMENT);
-        JLabel user = new JLabel("Sesja demo: " + username); user.setForeground(MUTED); user.setAlignmentX(Component.CENTER_ALIGNMENT);
-        JButton unlock = styledButton("WRÓĆ DO PULPITU", accent, Color.BLACK); unlock.setAlignmentX(Component.CENTER_ALIGNMENT);
-        unlock.addActionListener(e -> { desktop.remove(overlay); locked = false; desktop.repaint(); });
-        box.add(label); box.add(Box.createVerticalStrut(10)); box.add(user); box.add(Box.createVerticalStrut(20)); box.add(unlock); overlay.add(box);
-        overlay.setBounds(0,0,desktop.getWidth(),desktop.getHeight()); desktop.add(overlay,JLayeredPane.DRAG_LAYER); overlay.setVisible(true);
+        JLabel label = new JLabel("PULPIT ZABLOKOWANY"); label.setForeground(accent); label.setFont(new Font("Segoe UI", Font.BOLD, 19)); label.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JLabel user = new JLabel("Użytkownik: " + username); user.setForeground(MUTED); user.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JPasswordField password = new JPasswordField();
+        password.setMaximumSize(new Dimension(260, 40));
+        styleInput(password);
+        password.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JLabel status = new JLabel("Wpisz hasło, aby odblokować."); status.setForeground(MUTED); status.setAlignmentX(Component.CENTER_ALIGNMENT);
+        JButton unlock = styledButton("ODBLOKUJ PULPIT", accent, Color.BLACK); unlock.setAlignmentX(Component.CENTER_ALIGNMENT);
+        Runnable check = () -> {
+            char[] entered = password.getPassword();
+            boolean valid = Arrays.equals(entered, DEMO_PASSWORD.toCharArray());
+            Arrays.fill(entered, '\0');
+            password.setText("");
+            if (valid) {
+                desktop.remove(overlay);
+                locked = false;
+                desktop.repaint();
+            } else {
+                status.setText("Nieprawidłowe hasło.");
+                password.requestFocusInWindow();
+            }
+        };
+        unlock.addActionListener(e -> check.run());
+        password.addActionListener(e -> check.run());
+        box.add(label); box.add(Box.createVerticalStrut(10)); box.add(user); box.add(Box.createVerticalStrut(18)); box.add(password); box.add(Box.createVerticalStrut(10)); box.add(status); box.add(Box.createVerticalStrut(16)); box.add(unlock);
+        overlay.add(box);
+        overlay.setBounds(0, 0, desktop.getWidth(), desktop.getHeight());
+        desktop.add(overlay, JLayeredPane.DRAG_LAYER);
+        overlay.setVisible(true);
+        password.requestFocusInWindow();
     }
 
     private void openQuickRunDialog() {
@@ -395,7 +457,7 @@ public class NovaraOS extends JFrame {
         private Point cursor=new Point(-500,-500); private double phase; private final Timer timer;
         AnimatedBackground(){setOpaque(true);addMouseMotionListener(new MouseMotionAdapter(){public void mouseMoved(MouseEvent e){cursor=e.getPoint();}public void mouseDragged(MouseEvent e){cursor=e.getPoint();}});timer=new Timer(25,e->{phase+=0.025;repaint();});timer.start();}
         void animateCard(JComponent card){card.setVisible(false);Timer t=new Timer(25,null);final int[] n={0};t.addActionListener(e->{n[0]++;card.setVisible(true);card.repaint();if(n[0]>=18)t.stop();});t.setInitialDelay(120);t.start();}
-        protected void paintComponent(Graphics g){super.paintComponent(g);Graphics2D g2=(Graphics2D)g.create();g2.setRenderingHint(RenderingHints.KEY_RENDERING,RenderingHints.VALUE_RENDER_QUALITY);g2.setPaint(new GradientPaint(0,0,new Color(7,10,15),getWidth(),getHeight(),new Color(20,32,48)));g2.fillRect(0,0,getWidth(),getHeight());int hue=(int)((phase*30)%360);Color glow=Color.getHSBColor(hue/360f,.72f,1f);float radius=Math.max(230,Math.min(getWidth(),getHeight())*.46f);g2.setPaint(new RadialGradientPaint(cursor,radius,new float[]{0f,.35f,1f},new Color[]{new Color(glow.getRed(),glow.getGreen(),glow.getBlue(),95),new Color(glow.getRed(),glow.getGreen(),glow.getBlue(),32),new Color(glow.getRed(),glow.getGreen(),glow.getBlue(),0)}));g2.fill(new Ellipse2D.Double(cursor.x-radius,cursor.y-radius,radius*2,radius*2));g2.setColor(new Color(220,240,255,22));for(int i=0;i<24;i++){int x=(i*139+45)%Math.max(1,getWidth());int y=(int)((i*83+phase*18)%Math.max(1,getHeight()));g2.fillOval(x,y,2+(i%3),2+(i%3));}g2.dispose();}
+        protected void paintComponent(Graphics g){super.paintComponent(g);Graphics2D g2=(Graphics2D)g.create();g2.setRenderingHint(RenderingHints.KEY_RENDERING,RenderingHints.VALUE_RENDER_QUALITY);g2.fillRect(0,0,getWidth(),getHeight());g2.setPaint(new GradientPaint(0,0,new Color(7,10,15),getWidth(),getHeight(),new Color(20,32,48)));g2.fillRect(0,0,getWidth(),getHeight());int hue=(int)((phase*30)%360);Color glow=Color.getHSBColor(hue/360f,.72f,1f);float radius=Math.max(230,Math.min(getWidth(),getHeight())*.46f);g2.setPaint(new RadialGradientPaint(cursor,radius,new float[]{0f,.35f,1f},new Color[]{new Color(glow.getRed(),glow.getGreen(),glow.getBlue(),95),new Color(glow.getRed(),glow.getGreen(),glow.getBlue(),32),new Color(glow.getRed(),glow.getGreen(),glow.getBlue(),0)}));g2.fill(new Ellipse2D.Double(cursor.x-radius,cursor.y-radius,radius*2,radius*2));g2.setColor(new Color(220,240,255,22));for(int i=0;i<24;i++){int x=(i*139+45)%Math.max(1,getWidth());int y=(int)((i*83+phase*18)%Math.max(1,getHeight()));g2.fillOval(x,y,2+(i%3),2+(i%3));}g2.dispose();}
     }
 
     private class AnimatedDesktop extends JDesktopPane {
