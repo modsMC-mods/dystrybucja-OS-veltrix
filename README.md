@@ -1,28 +1,19 @@
-# VELTRIX OS Distribution
+# Dystrybucja OS Veltrix
 
-Animowane środowisko desktopowe oparte na PyQt6:
+`NovaraOS.java` is a standalone Java Swing desktop demo with:
 
-- logowanie i tworzenie lokalnych profili,
-- powitanie użytkownika po zalogowaniu,
-- poświata i cząsteczki podążające za kursorem,
-- animacje przejść i powiadomień,
-- terminal, eksplorator, przeglądarka i Gaming Hub,
-- Studio z kalendarzem, timerem, stoperem, schowkiem, telemetrią i obsługą ZIP,
-- bezpieczna paleta działań bez wykonywania dowolnych poleceń powłoki.
+- demo login and personalized `Witaj, {user}!` welcome,
+- animated login card, drifting particles and cursor-following hue glow,
+- desktop, Start menu, taskbar and animated internal windows,
+- file browser, local terminal built-ins, system monitor, notes, in-memory vault, calculator, clipboard, settings, and local diagnostics.
 
-## Uruchomienie
+This is a user-space desktop application, not an operating system replacement. Login is a demo display-name session; it does not authenticate a host account. The terminal intentionally supports only built-in read-only/local commands, and the diagnostics tool does not scan remote hosts.
 
-Windows:
+## Run
 
-```bat
-run.bat
+```sh
+javac NovaraOS.java
+java NovaraOS
 ```
 
-Linux:
-
-```bash
-chmod +x run.sh
-./run.sh
-```
-
-Aplikacja działa jako desktop użytkownika i nie zastępuje systemu operacyjnego.
+Requires Java 8 or later.
